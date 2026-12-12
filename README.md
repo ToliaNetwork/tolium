@@ -17,6 +17,7 @@ Five patches (`0140`–`0144` in `patches/server/`), all following the project's
 | `0144-Tolium-cache-chunk-maps-...` | **Chunk packet caching on by default** (`cache-chunk-maps`), plus a guard that disables caching while anti-xray is on (obfuscation rewrites the cached bytes per packet). A prepared chunk is built once and reused for every player entering it. |
 | `0145-Tolium-disable-villages-...` | **Villages, weather, sleeping and hunger can be disabled** (`disableVillages`, `disableWeather`, `disableSleeping`, `disableHunger`; all on by default in Tolium). Weather stays clear (plugin lightning still works), beds refuse entry and can't skip time, the hunger bar stays full with no starvation (food items still work; no passive healing). |
 | `0146-Tolium-disable-Nether-...` | **Nether and End worlds are never created** (`disableNether`, `disableEnd`; on by default). Portals lead nowhere. |
+| `0147-Tolium-disable-world-...` | **No world generation, no natural spawning, no redstone** (`disableWorldGeneration`, `disableMobSpawning`, `disableRedstone`; on by default). Ungenerated chunks come back empty; the natural spawner and mob-spawner blocks produce nothing; wires/torches/diodes/comparators/pistons/dispensers/hoppers stay frozen in their loaded state. Also rebrands the server name shown in the log banner and `/version` to **Tolium**, and `./panda jar` now also writes `tolium.jar`. |
 
 ### New settings (`pandaspigot.yml`, per-world)
 
@@ -88,11 +89,15 @@ Done:
 - [x] Proxy registration as `tolium` on port 25570
 - [x] **Load test**: 400 headless bots held for 2 minutes with **zero** `Can't keep up`
       warnings (see `loadtest/README.md`). The few early drops are harness-side, not server kicks.
+- [x] **Feature removal (core set)**: villages, weather, sleeping, hunger, Nether, End,
+      world generation, natural spawning and redstone are all off by default (see patch table).
+      Deeper cuts (enchanting/brewing/crafting/XP/statistics) remain available if wanted.
+- [x] **Branding**: server name is now Tolium (log banner, `/version`), and `./panda jar`
+      also writes `tolium.jar`. The config file keeps its upstream name `pandaspigot.yml`
+      (renaming it would silently reset tuning on existing servers).
 
 Not done yet (deliberately):
 - [ ] **Heavier combat simulation.** The bots walk and swing but do not attack or place blocks yet.
-- [ ] **Feature removal.** The deeper cuts (world generation, natural spawning, villages, redstone, weather, sleeping, hunger, the Nether/End) are designed and ranked but not implemented — tuning the work paths came first because it's the lower-risk win.
-- [ ] **Branding.** The fork still prints PandaSpigot in places (log banner, `/version`, `paperclip` name). Renaming to Tolium is a separate, purely cosmetic step.
 - [ ] **Plugin changes.** The PvP plugin itself (per-tick tasks, world entity scans) has known hot spots that were deliberately left untouched here. Later, on purpose.
 
 ## Licence & upstream

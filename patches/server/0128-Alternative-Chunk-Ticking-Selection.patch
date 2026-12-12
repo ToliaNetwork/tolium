@@ -5,7 +5,7 @@ Subject: [PATCH] Alternative Chunk Ticking Selection
 
 
 diff --git a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
-index a6427ebaa834ef14d295e6852cfacc7dcb37e61e..34b8ca649aca13dc9a8c2de9df2e568112aff6c0 100644
+index a7a4dc5864bbb71cd3e815facb3443b63e5c70f7..f8a434abfe92d31e390b70788805128fd1769a9f 100644
 --- a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
 +++ b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
 @@ -53,4 +53,15 @@ public class PandaSpigotWorldConfig {

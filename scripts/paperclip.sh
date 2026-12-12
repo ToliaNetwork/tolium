@@ -12,10 +12,11 @@ basedir="$(cd "$1" && pwd -P)"
     exit 1
 ) || exit 1
 cp -v "$basedir/paperclip/build/libs/paperclip-1.8.8-R0.1-SNAPSHOT.jar" "$basedir/paperclip.jar"
+cp -v "$basedir/paperclip.jar" "$basedir/tolium.jar" # Tolium - branded output name
 
 echo ""
 echo ""
 echo ""
 echo "Build success!"
-echo "Copied final jar to $(cd "$basedir" && pwd -P)/paperclip.jar"
+echo "Copied final jar to $(cd "$basedir" && pwd -P)/paperclip.jar (and tolium.jar)"
 ) || exit 1

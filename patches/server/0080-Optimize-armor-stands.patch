@@ -9,7 +9,7 @@ This patch also avoids armor stands looking up entities, which provides
 most of the benefits of avoiding move() while keeping gravity.
 
 diff --git a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
-index 544419b96d52319efa2a1373f33f62ca28ec9438..e12684808ab045a7fece1a885734721857147e35 100644
+index d27991b5a1da44ccac9afcbe0c28e02bc75afc56..9c750d34b6ab7ddd95fddcf69b957c06cf1dc650 100644
 --- a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
 +++ b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
 @@ -47,4 +47,6 @@ public class PandaSpigotWorldConfig {

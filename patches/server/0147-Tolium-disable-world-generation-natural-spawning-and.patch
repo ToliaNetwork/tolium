@@ -1,0 +1,201 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 19:27:15 +0100
+Subject: [PATCH] Tolium: disable world generation, natural spawning and
+ redstone
+
+
+diff --git a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
+index 43b6bf3aba4cdf96bcd70428bbef53c24b7625c3..f8acf7e3bb4d0f3a10442887c02da647a33bf007 100644
+--- a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
++++ b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
+@@ -102,5 +102,16 @@ public class PandaSpigotWorldConfig {
+             "there is no starvation damage and no passive healing from being fed.\n" +
+             "Food items themselves still work exactly as before.")
+     public boolean disableHunger = true;
++
++    @Comment("When enabled, chunks that do not exist on disk yet are never generated;\n" +
++            "players get empty (void) chunks instead. Requires pre-built worlds.")
++    public boolean disableWorldGeneration = true;
++
++    @Comment("When enabled, no mobs spawn naturally and mob spawner blocks never produce mobs.")
++    public boolean disableMobSpawning = true;
++
++    @Comment("When enabled, redstone logic never runs: wires, torches, diodes, comparators,\n" +
++            "pistons, dispensers, droppers and hoppers stay frozen in their loaded state.")
++    public boolean disableRedstone = true;
+     // Tolium end
+ }
+diff --git a/src/main/java/net/minecraft/server/BlockDiodeAbstract.java b/src/main/java/net/minecraft/server/BlockDiodeAbstract.java
+index eaf9154c3b28851e38b52bb129868acdc6c973f2..98eca91693ffb9cb61530bddb3eafe8fc34a193a 100644
+--- a/src/main/java/net/minecraft/server/BlockDiodeAbstract.java
++++ b/src/main/java/net/minecraft/server/BlockDiodeAbstract.java
+@@ -29,6 +29,11 @@ public abstract class BlockDiodeAbstract extends BlockDirectional {
+     public void a(World world, BlockPosition blockposition, IBlockData iblockdata, Random random) {}
+ 
+     public void b(World world, BlockPosition blockposition, IBlockData iblockdata, Random random) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         if (!this.b(world, blockposition, iblockdata)) {
+             boolean flag = this.e(world, blockposition, iblockdata);
+ 
+diff --git a/src/main/java/net/minecraft/server/BlockDispenser.java b/src/main/java/net/minecraft/server/BlockDispenser.java
+index 49400ae5d2e5e0f0ce5f979991ff12fba8b25c2f..d3f0724c04ad84c5597b3c674e542f31827ba82a 100644
+--- a/src/main/java/net/minecraft/server/BlockDispenser.java
++++ b/src/main/java/net/minecraft/server/BlockDispenser.java
+@@ -100,6 +100,11 @@ public class BlockDispenser extends BlockContainer {
+     }
+ 
+     public void doPhysics(World world, BlockPosition blockposition, IBlockData iblockdata, Block block) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         boolean flag = world.isBlockIndirectlyPowered(blockposition) || world.isBlockIndirectlyPowered(blockposition.up());
+         boolean flag1 = ((Boolean) iblockdata.get(BlockDispenser.TRIGGERED)).booleanValue();
+ 
+diff --git a/src/main/java/net/minecraft/server/BlockPiston.java b/src/main/java/net/minecraft/server/BlockPiston.java
+index b582f4bcd3396f0d826e82ca122918191969a9a8..9ca343c3c38b9389fa0e03c589505f9693bf5811 100644
+--- a/src/main/java/net/minecraft/server/BlockPiston.java
++++ b/src/main/java/net/minecraft/server/BlockPiston.java
+@@ -42,6 +42,11 @@ public class BlockPiston extends Block {
+     }
+ 
+     public void doPhysics(World world, BlockPosition blockposition, IBlockData iblockdata, Block block) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         if (!world.isClientSide) {
+             this.e(world, blockposition, iblockdata);
+         }
+diff --git a/src/main/java/net/minecraft/server/BlockRedstoneComparator.java b/src/main/java/net/minecraft/server/BlockRedstoneComparator.java
+index b8ac0e93e9bad49389ff35152916ba168329980a..b53e1ef8ad80a730a6895f383239c626f89c6667 100644
+--- a/src/main/java/net/minecraft/server/BlockRedstoneComparator.java
++++ b/src/main/java/net/minecraft/server/BlockRedstoneComparator.java
+@@ -179,6 +179,11 @@ public class BlockRedstoneComparator extends BlockDiodeAbstract implements ICont
+ 
+     @Override
+     public void b(World world, BlockPosition blockposition, IBlockData iblockdata, Random random) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         if (this.N) {
+             world.setTypeAndData(blockposition, this.k(iblockdata).set(BlockRedstoneComparator.POWERED, true), 4);
+         }
+diff --git a/src/main/java/net/minecraft/server/BlockRedstoneTorch.java b/src/main/java/net/minecraft/server/BlockRedstoneTorch.java
+index 99d7320be7fd5eb2814c1ca5758f61de56174e65..cd55683c305dffc209ef5261332fd9a6313f3096 100644
+--- a/src/main/java/net/minecraft/server/BlockRedstoneTorch.java
++++ b/src/main/java/net/minecraft/server/BlockRedstoneTorch.java
+@@ -113,6 +113,11 @@ public class BlockRedstoneTorch extends BlockTorch {
+     public void a(World world, BlockPosition blockposition, IBlockData iblockdata, Random random) {}
+ 
+     public void b(World world, BlockPosition blockposition, IBlockData iblockdata, Random random) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         boolean flag = this.g(world, blockposition, iblockdata);
+         List list = (List) BlockRedstoneTorch.b.get(world);
+ 
+diff --git a/src/main/java/net/minecraft/server/BlockRedstoneWire.java b/src/main/java/net/minecraft/server/BlockRedstoneWire.java
+index 532188e2850d45a3cf62cc02d8370b3ecd534e24..e08bb6652a8e381f25e7ac02f99da5568823844f 100644
+--- a/src/main/java/net/minecraft/server/BlockRedstoneWire.java
++++ b/src/main/java/net/minecraft/server/BlockRedstoneWire.java
+@@ -276,6 +276,11 @@ public class BlockRedstoneWire extends Block {
+     }
+ 
+     public void doPhysics(World world, BlockPosition blockposition, IBlockData iblockdata, Block block) {
++        // Tolium start - redstone can be disabled entirely
++        if (world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         if (!world.isClientSide) {
+             if (this.canPlace(world, blockposition)) {
+                 this.e(world, blockposition, iblockdata);
+diff --git a/src/main/java/net/minecraft/server/ChunkProviderServer.java b/src/main/java/net/minecraft/server/ChunkProviderServer.java
+index 5a89941ff33d47c7726038267f660d5049bf3add..e2ecca409a8850ecaf3189b57de0b7cf3d536ebc 100644
+--- a/src/main/java/net/minecraft/server/ChunkProviderServer.java
++++ b/src/main/java/net/minecraft/server/ChunkProviderServer.java
+@@ -209,7 +209,13 @@ public class ChunkProviderServer implements IChunkProvider {
+                     chunk = this.emptyChunk;
+                 } else {
+                     try {
+-                        chunk = this.chunkProvider.getOrCreateChunk(i, j);
++                        // Tolium start - optionally never generate new chunks
++                        if (this.world.pandaSpigotConfig.disableWorldGeneration) {
++                            chunk = this.emptyChunk;
++                        } else {
++                            chunk = this.chunkProvider.getOrCreateChunk(i, j);
++                        }
++                        // Tolium end
+                     } catch (Throwable throwable) {
+                         CrashReport crashreport = CrashReport.a(throwable, "Exception generating new chunk");
+                         CrashReportSystemDetails crashreportsystemdetails = crashreport.a("Chunk to be generated");
+diff --git a/src/main/java/net/minecraft/server/TileEntityHopper.java b/src/main/java/net/minecraft/server/TileEntityHopper.java
+index 760a0767eae7c148efd27c78a4a2f142507b75b7..98010bf90fe5cef850d19d0ad06e4046056e57c3 100644
+--- a/src/main/java/net/minecraft/server/TileEntityHopper.java
++++ b/src/main/java/net/minecraft/server/TileEntityHopper.java
+@@ -170,6 +170,11 @@ public class TileEntityHopper extends TileEntityContainer implements IHopper, IU
+     }
+ 
+     public void c() {
++        // Tolium start - hoppers are part of the redstone automation that can be disabled
++        if (this.world != null && this.world.pandaSpigotConfig.disableRedstone) {
++            return;
++        }
++        // Tolium end
+         if (this.world != null && !this.world.isClientSide) {
+             --this.g;
+             if (!this.n()) {
+diff --git a/src/main/java/net/minecraft/server/TileEntityMobSpawner.java b/src/main/java/net/minecraft/server/TileEntityMobSpawner.java
+index a2e0f44baf2e3a1797c775fae2e2094da534a0ca..299124c5ef4f49dcf24003fea276f2d4f91fcd19 100644
+--- a/src/main/java/net/minecraft/server/TileEntityMobSpawner.java
++++ b/src/main/java/net/minecraft/server/TileEntityMobSpawner.java
+@@ -44,6 +44,11 @@ public class TileEntityMobSpawner extends TileEntity implements IUpdatePlayerLis
+ 
+     @Override
+     public void c() {
++        // Tolium start - mob spawner blocks can be disabled entirely
++        if (this.world != null && this.world.pandaSpigotConfig.disableMobSpawning) {
++            return;
++        }
++        // Tolium end
+         this.a.c();
+     }
+ 
+diff --git a/src/main/java/net/minecraft/server/WorldServer.java b/src/main/java/net/minecraft/server/WorldServer.java
+index d860638c8213ab645a01d4668be396ce8b763fc3..83584829fe47ec208c3410ebbd1f7f0c13e48f14 100644
+--- a/src/main/java/net/minecraft/server/WorldServer.java
++++ b/src/main/java/net/minecraft/server/WorldServer.java
+@@ -226,7 +226,7 @@ public class WorldServer extends World /*implements IAsyncTaskHandler*/ { // Pan
+ 
+         // CraftBukkit start - Only call spawner if we have players online and the world allows for mobs or animals
+         long time = this.worldData.getTime();
+-        if (this.getGameRules().getBoolean("doMobSpawning") && this.worldData.getType() != WorldType.DEBUG_ALL_BLOCK_STATES && (this.allowMonsters || this.allowAnimals) && (this instanceof WorldServer && this.players.size() > 0)) {
++        if (!this.pandaSpigotConfig.disableMobSpawning && this.getGameRules().getBoolean("doMobSpawning") && this.worldData.getType() != WorldType.DEBUG_ALL_BLOCK_STATES && (this.allowMonsters || this.allowAnimals) && (this instanceof WorldServer && this.players.size() > 0)) { // Tolium - natural spawning can be disabled entirely
+             timings.mobSpawn.startTiming(); // Spigot
+             this.R.a(this, this.allowMonsters && (this.ticksPerMonsterSpawns != 0 && time % this.ticksPerMonsterSpawns == 0L), this.allowAnimals && (this.ticksPerAnimalSpawns != 0 && time % this.ticksPerAnimalSpawns == 0L), this.worldData.getTime() % 400L == 0L);
+             timings.mobSpawn.stopTiming(); // Spigot
+diff --git a/src/main/java/org/bukkit/craftbukkit/CraftServer.java b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
+index 2eac381a825ed0edabd12816432f6d2d655887ef..9c44ccd176ab9e302fa77272947645eee9dee4e7 100644
+--- a/src/main/java/org/bukkit/craftbukkit/CraftServer.java
++++ b/src/main/java/org/bukkit/craftbukkit/CraftServer.java
+@@ -127,7 +127,7 @@ import net.md_5.bungee.api.chat.BaseComponent;
+ 
+ public final class CraftServer implements Server {
+     private static final Player[] EMPTY_PLAYER_ARRAY = new Player[0];
+-    private final String serverName = "PandaSpigot"; // PandaSpigot
++    private final String serverName = "Tolium"; // PandaSpigot // Tolium - rebrand
+     private final String serverVersion;
+     private final String bukkitVersion = Versioning.getBukkitVersion();
+     private final Logger logger = Logger.getLogger("Minecraft");

@@ -5,7 +5,7 @@ Subject: [PATCH] PandaSpigot Configuration
 
 
 diff --git a/build.gradle.kts b/build.gradle.kts
-index 9c0fdf00d36a48f4f905db9bd760db898fac7f3f..ff5f1a64d56874e7edeaf2de63e09845b410128a 100644
+index 50b6f7b106bedb4609532f4f4566af04bb4a2d78..0e00409e1ee6eecfbafb5f33e3918b7401d32d1c 100644
 --- a/build.gradle.kts
 +++ b/build.gradle.kts
 @@ -12,6 +12,12 @@ repositories {
