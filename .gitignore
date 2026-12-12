@@ -11,3 +11,14 @@ run/
 build/
 
 paperclip.jar
+
+# test server runtime (configs are tracked, output is not)
+/test-server/world*/
+/test-server/logs/
+/test-server/cache/
+/test-server/crash-reports/
+/test-server/usercache.json
+/test-server/tolium.jar
+/test-server/banned-*.json
+/test-server/ops.json
+/test-server/whitelist.json
