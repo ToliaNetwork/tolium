@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 17:49:25 +0100
+Subject: [PATCH] Tolium: entity activation range and dropped item cap
+
+
+diff --git a/src/main/java/net/minecraft/server/World.java b/src/main/java/net/minecraft/server/World.java
+index 522c63e7f884a8b2202b111c81df9b54384703d5..d2b5d6efd39d553d83fc41cf6d9862e2fda54790 100644
+--- a/src/main/java/net/minecraft/server/World.java
++++ b/src/main/java/net/minecraft/server/World.java
+@@ -169,6 +169,12 @@ public abstract class World implements IBlockAccess {
+ 
+     public com.hpfxd.pandaspigot.config.PandaSpigotWorldConfig pandaSpigotConfig; // PandaSpigot
+ 
++    // Tolium start - entity activation range and dropped item limiting
++    public final java.util.Set<EntityItem> toliumItems = new java.util.LinkedHashSet<>();
++    public final java.util.Set<Long> toliumActiveChunks = new java.util.HashSet<>();
++    public long toliumLastActivationRefresh = -1L;
++    // Tolium end
++
+     public final co.aikar.timings.WorldTimingsHandler timings; // Spigot
+ 
+     public CraftWorld getWorld() {
+@@ -1188,6 +1194,11 @@ public abstract class World implements IBlockAccess {
+ 
+             this.getChunkAt(i, j).a(entity);
+             this.entityList.add(entity);
++            // Tolium start - track dropped items so they can be capped
++            if (entity instanceof EntityItem) {
++                this.toliumRegisterItem((EntityItem) entity);
++            }
++            // Tolium end
+             this.a(entity);
+             return true;
+         }
+@@ -1490,7 +1501,60 @@ public abstract class World implements IBlockAccess {
+ 
+     public void b(BlockPosition blockposition, Block block, int i, int j) {}
+ 
++    // Tolium start - entity activation range and dropped item limiting
++    private void toliumRefreshActiveChunks() {
++        this.toliumLastActivationRefresh = this.worldData.getTime();
++        this.toliumActiveChunks.clear();
++        int rangeChunks = (this.pandaSpigotConfig.entityActivationRange >> 4) + 1;
++        for (int i = 0; i < this.players.size(); ++i) {
++            EntityHuman player = (EntityHuman) this.players.get(i);
++            int pcx = MathHelper.floor(player.locX) >> 4;
++            int pcz = MathHelper.floor(player.locZ) >> 4;
++            for (int x = pcx - rangeChunks; x <= pcx + rangeChunks; ++x) {
++                for (int z = pcz - rangeChunks; z <= pcz + rangeChunks; ++z) {
++                    this.toliumActiveChunks.add(org.bukkit.craftbukkit.util.LongHash.toLong(x, z));
++                }
++            }
++        }
++    }
++
++    private boolean toliumIsActive(Entity entity) {
++        if (this.pandaSpigotConfig.entityActivationRange <= 0) {
++            return true;
++        }
++        if (entity instanceof EntityHuman || entity instanceof EntityTNTPrimed) {
++            return true;
++        }
++        return this.toliumActiveChunks.contains(org.bukkit.craftbukkit.util.LongHash.toLong(entity.ae, entity.ag));
++    }
++
++    protected void toliumRegisterItem(EntityItem item) {
++        int cap = this.pandaSpigotConfig.maxDroppedItems;
++        if (cap <= 0) {
++            return;
++        }
++        this.toliumItems.add(item);
++        java.util.Iterator<EntityItem> it = this.toliumItems.iterator();
++        while (it.hasNext()) {
++            if (it.next().dead) {
++                it.remove();
++            }
++        }
++        while (this.toliumItems.size() > cap) {
++            java.util.Iterator<EntityItem> oldest = this.toliumItems.iterator();
++            EntityItem victim = oldest.next();
++            oldest.remove();
++            victim.die(); // Tolium - marked dead; the tick loop removes it from the world
++        }
++    }
++    // Tolium end
++
+     public void tickEntities() {
++        // Tolium start - refresh the set of chunks that are near a player
++        if (this.pandaSpigotConfig.entityActivationRange > 0 && this.worldData.getTime() - this.toliumLastActivationRefresh >= 20) {
++            this.toliumRefreshActiveChunks();
++        }
++        // Tolium end
+         this.methodProfiler.a("entities");
+         this.methodProfiler.a("global");
+ 
+@@ -1508,8 +1572,12 @@ public abstract class World implements IBlockAccess {
+             // CraftBukkit end
+ 
+             try {
+-                ++entity.ticksLived;
+-                entity.t_();
++                // Tolium start - do not tick entities that no player can see
++                if (this.toliumIsActive(entity)) {
++                    ++entity.ticksLived;
++                    entity.t_();
++                }
++                // Tolium end
+             } catch (Throwable throwable) {
+                 crashreport = CrashReport.a(throwable, "Ticking entity");
+                 crashreportsystemdetails = crashreport.a("Entity being ticked");

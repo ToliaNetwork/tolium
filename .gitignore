@@ -22,3 +22,6 @@ paperclip.jar
 /test-server/banned-*.json
 /test-server/ops.json
 /test-server/whitelist.json
+/test-server/paper.yml
+/test-server/help.yml
+/test-server/plugins/bStats/

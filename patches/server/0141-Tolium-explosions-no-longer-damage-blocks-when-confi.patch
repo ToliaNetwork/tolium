@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 17:49:21 +0100
+Subject: [PATCH] Tolium: explosions no longer damage blocks when configured
+
+
+diff --git a/src/main/java/net/minecraft/server/Explosion.java b/src/main/java/net/minecraft/server/Explosion.java
+index e605298073e4911c746d06465d09d6cae0a63f6c..1f636c58f53d31e515a074721adabf065eb4e3f0 100644
+--- a/src/main/java/net/minecraft/server/Explosion.java
++++ b/src/main/java/net/minecraft/server/Explosion.java
+@@ -71,7 +71,7 @@ public class Explosion {
+ 
+         Block block = world.getChunkAt((int) posX >> 4, (int) posZ >> 4).getBlockData(new BlockPosition(posX, posY, posZ)).getBlock(); // PandaSpigot - get block of the explosion
+ 
+-        if (!this.world.pandaSpigotConfig.optimizeLiquidExplosions || !block.getMaterial().isLiquid()) { // PandaSpigot - skip calculating what blocks to blow up in water/lava
++        if (this.world.pandaSpigotConfig.explosionBlockDamage && (!this.world.pandaSpigotConfig.optimizeLiquidExplosions || !block.getMaterial().isLiquid())) { // PandaSpigot - skip calculating what blocks to blow up in water/lava; Tolium - skip the whole block search when explosions must not damage blocks
+         for (int k = 0; k < 16; ++k) {
+             for (i = 0; i < 16; ++i) {
+                 for (j = 0; j < 16; ++j) {
+@@ -196,7 +196,7 @@ public class Explosion {
+         Iterator iterator;
+         BlockPosition blockposition;
+ 
+-        if (this.b) {
++        if (this.b && this.world.pandaSpigotConfig.explosionBlockDamage) { // Tolium - never remove blocks when explosion block damage is disabled
+             // CraftBukkit start
+             org.bukkit.World bworld = this.world.getWorld();
+             org.bukkit.entity.Entity explode = this.source == null ? null : this.source.getBukkitEntity();

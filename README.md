@@ -1,3 +1,98 @@
+# Tolium
+
+**Tolium is Tolia Network's Paper 1.8.8 server fork, built on [PandaSpigot](https://github.com/hpfxd/PandaSpigot).** It exists for one purpose: a PvP-only network where the arenas are static, pre-built and never change shape, and the server should still hold 300–400 players without lagging. If the world never changes, the server should never do world work during play — that idea drives every change below.
+
+> **A note on versions:** there is no "Paper 1.8.9". Minecraft 1.8.8 and 1.8.9 share protocol 47 and a 1.8.9 client joins a 1.8.8 server directly (1.8.9 was a client-only fix), so the last 1.8 server line is **1.8.8** (`PaperMC/Paper-archive`, branch `ver/1.8.8`).
+
+## What Tolium changes over PandaSpigot
+
+Five patches (`0140`–`0144` in `patches/server/`), all following the project's `// Tolium start` / `// Tolium end` comment style:
+
+| Patch | What it does |
+|---|---|
+| `0140-Tolium-options-...` | New per-world config options (see below) |
+| `0141-Tolium-explosions-...` | **Explosions no longer remove blocks** when `explosionBlockDamage: false`. Entities still take damage and knockback exactly as before, but the block search, lighting updates and chunk saving an explosion causes are skipped entirely. |
+| `0142-Tolium-pin-chunks-...` | **Chunk pinning + preload.** `pinChunks` makes a world never unload a chunk; `preloadChunks` loads every chunk that already exists on disk during startup, before any player connects. Together they remove all chunk loading during gameplay. |
+| `0143-Tolium-entity-activation-...` | **Entity activation range + dropped-item cap.** Non-player entities with no player within `entityActivationRange` blocks don't tick (players and primed TNT always do). Dropped items are tracked and the oldest are removed past `maxDroppedItems`. |
+| `0144-Tolium-cache-chunk-maps-...` | **Chunk packet caching on by default** (`cache-chunk-maps`), plus a guard that disables caching while anti-xray is on (obfuscation rewrites the cached bytes per packet). A prepared chunk is built once and reused for every player entering it. |
+
+### New settings (`pandaspigot.yml`, per-world)
+
+```yaml
+worlds:
+  default:
+    explosionBlockDamage: false   # true = vanilla behaviour
+    pinChunks: true               # never unload chunks
+    preloadChunks: true           # load all chunks on disk at startup
+    entityActivationRange: 64     # blocks; -1 disables
+    maxDroppedItems: 512          # oldest removed past this; -1 disables
+```
+
+Existing PandaSpigot options worth knowing about: `disableEntityAi`, `disableChunkSaving`, `smoothTeleportation`, `optimizeLiquidExplosions`, and the entity tracking ranges (`playerTrackingRange`, `monsterTrackingRange`, `monsterActivationRange`, `animalTrackingRange`, `miscTrackingRange`, `otherTrackingRange`).
+
+### What is deliberately NOT changed
+
+- **No gameplay mechanics were removed.** Sleeping, hunger, weather, villagers, redstone, portals, etc. all still exist; see the "Status" section below. We tuned the world-work paths first.
+- **Player tracking range stays at full distance.** Shortening it would save CPU but make enemies pop in and out of existence in PvP.
+- **Mob classes stay.** Launchpads and kill effects spawn real mobs (chicken, bat, silverfish, horse, villager, iron golem, …), so deleting mob code would break them. Their AI can be disabled with `disableEntityAi`.
+- **The block registry is untouched.** Arenas already contain those block IDs; only behaviour (ticking, breaking) is gated.
+
+## Test server
+
+`test-server/` is a runnable bench for the fork, already wired to the network's BungeeCord proxy:
+
+| | |
+|---|---|
+| Port | **25570** |
+| BungeeCord name | `tolium` → `localhost:25570` in the proxy's `config.yml` |
+| Jar | `tolium.jar` — currently a Tolium build (`paperclip.jar` copied over after `./panda jar`) |
+| Settings | `pandaspigot.yml`, `spigot.yml`, `bukkit.yml`, `server.properties` tuned for static arenas (no mob spawning, no growth, no saving, 6-chunk view distance, 40 chunks/tick) |
+
+Join **through the proxy** (25565) and `/server tolium`. A direct connection to 25570 is refused while `bungeecord: true` is set — that's the IP-forwarding guard, not a bug. For standalone testing set `settings.bungeecord: false` in `spigot.yml`.
+
+BungeeCord only reads `servers:` at startup, so **restart the proxy** after adding or renaming an entry.
+
+## Building
+
+Requires **JDK 17+**, Git, `patch`, `curl` and a Bash-compatible shell. The output jar runs on **Java 8+** (run it on Java 21 in production for the GC win — the fork supports it via the Netty 4.1 backport).
+
+```bash
+./panda setup   # first time: remaps + decompiles vanilla 1.8.8 and applies all patches
+./panda patch   # re-apply patches after pulling upstream
+./panda jar     # builds ./paperclip.jar
+./panda rb      # rebuild patch files from the work trees
+```
+
+Patch workflow: edit in `PandaSpigot-Server` / `PandaSpigot-API`, commit there, run `./panda rb` at the root, then commit the regenerated files in `patches/`. Only push from the repository root.
+
+### Windows build note
+
+The upstream scripts hand native Windows tools (`java`, `git`, `curl`) POSIX paths like `/f/Tolia Network/...`, which those tools cannot open, so `./panda setup` fails part-way on a stock Windows setup. Two workarounds, both used for the first successful build here:
+
+1. Pre-seed `base/mc-dev/1.8.8.jar` (the vanilla server jar, MD5 must match `BuildData/info.json`) in case the in-script download stalls.
+2. Session-local shims in front of `java`/`jar`/`javac`/`git`/`curl` that translate leading `/f/...` arguments to `F:/...`. Alternatively run the whole thing under WSL.
+
+None of this is committed — it's an environment workaround, not a fork change.
+
+## Status
+
+Done:
+- [x] All five patches above, compiling and producing a working `paperclip.jar`
+- [x] Tuned test-server configs (`pandaspigot.yml`, `spigot.yml`, `bukkit.yml`, `server.properties`)
+- [x] Proxy registration as `tolium` on port 25570
+
+Not done yet (deliberately):
+- [ ] **Load test.** "400 players, no lag" needs a bot harness (headless 1.8.8 clients joining, moving, fighting) before it's a fact rather than a hope. This is the next step.
+- [ ] **Feature removal.** The deeper cuts (world generation, natural spawning, villages, redstone, weather, sleeping, hunger, the Nether/End) are designed and ranked but not implemented — tuning the work paths came first because it's the lower-risk win.
+- [ ] **Branding.** The fork still prints PandaSpigot in places (log banner, `/version`, `paperclip` name). Renaming to Tolium is a separate, purely cosmetic step.
+- [ ] **Plugin changes.** The PvP plugin itself (per-tick tasks, world entity scans) has known hot spots that were deliberately left untouched here. Later, on purpose.
+
+## Licence & upstream
+
+Tolium is a fork of **PandaSpigot** (GPL-3.0), which is itself a fork of **Paper** 1.8.8, which extends **Spigot**. Upstream copyright notices are preserved; the original PandaSpigot README follows below.
+
+---
+
 # PandaSpigot [![Build](https://img.shields.io/github/actions/workflow/status/hpfxd/PandaSpigot/build.yml?branch=master&label=Build)](https://github.com/hpfxd/PandaSpigot/actions/workflows/build.yml) [![Discord](https://img.shields.io/discord/1048733138655924274?label=Discord)](https://discord.gg/m6vCCX6Hvr) [![Servers](https://img.shields.io/bstats/servers/15154?label=Servers)](https://bstats.org/plugin/bukkit/PandaSpigot/15154)
 Fork of Paper for 1.8.8 focused on improved performance and stability.
 
@@ -64,6 +159,7 @@ dependencies {
     compileOnly("com.hpfxd.pandaspigot:pandaspigot-api:1.8.8-R0.1-SNAPSHOT")
 }
 ```
+
 </details>
 
 ## Requirements

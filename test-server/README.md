@@ -11,8 +11,8 @@ A local bench for the fork, wired into the network proxy as the server **`tolium
 
 ## Running
 
-`tolium.jar` in this folder is currently the **upstream PandaSpigot paperclip build**, so the bench is
-usable before we have a fork build of our own.
+`tolium.jar` in this folder is a **Tolium build** (the forked `paperclip.jar`, renamed). Rebuild it
+with `./panda jar` in the repository root and copy the result over.
 
 To run our code instead:
 
@@ -35,6 +35,10 @@ directly to `localhost:25570`.
 
 ## Notes
 
+- The fork's own settings live in `pandaspigot.yml` (`worlds.default`): explosions don't break
+  blocks, chunks are preloaded and pinned, entities beyond 64 blocks don't tick, dropped items
+  are capped at 512, mob AI and chunk saving are off. `spigot.yml`/`bukkit.yml`/`server.properties`
+  are tuned the same way (no spawning, no growth, no anti-xray, 6-chunk view, limited chunk sends).
 - The proxy only reads `servers:` at startup, so **restart the proxy** after adding or renaming an entry.
 - Runtime output (`world*/`, `logs/`, `cache/`, the jar) is git-ignored; the configs here are tracked
   so the bench can be rebuilt from a clean clone.
