@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 20:15:30 +0100
+Subject: [PATCH] Tolium: allow worker threads in tracker updatePlayer
+ (parallel tracker)
+
+
+diff --git a/src/main/java/net/minecraft/server/EntityTrackerEntry.java b/src/main/java/net/minecraft/server/EntityTrackerEntry.java
+index 0b90b6f30ea09fb117281d5ddd2fc752d2c139b5..cdbb553cc777d2b5f4e1067c3e491f3df9a80159 100644
+--- a/src/main/java/net/minecraft/server/EntityTrackerEntry.java
++++ b/src/main/java/net/minecraft/server/EntityTrackerEntry.java
+@@ -334,7 +334,7 @@ public class EntityTrackerEntry {
+     }
+ 
+     public void updatePlayer(EntityPlayer entityplayer) {
+-        org.spigotmc.AsyncCatcher.catchOp( "player tracker update"); // Spigot
++        // org.spigotmc.AsyncCatcher.catchOp( "player tracker update"); // Spigot // Tolium - disabled so the parallel entity tracker (entityTrackerThreads > 1) can call this from worker threads; entries are stride-partitioned so each entry is only touched by one thread at a time
+         if (entityplayer != this.tracker) {
+             if (this.c(entityplayer)) {
+                 if (!this.trackedPlayers.contains(entityplayer) && (this.e(entityplayer) || this.tracker.attachedToPlayer)) {
