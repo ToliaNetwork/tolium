@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 18:32:32 +0100
+Subject: [PATCH] Tolium: disable villages, weather, sleeping and hunger
+
+
+diff --git a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
+index 61e1b8d59fee70577ee8e24b04133c2f9d3f8ffc..43b6bf3aba4cdf96bcd70428bbef53c24b7625c3 100644
+--- a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
++++ b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotWorldConfig.java
+@@ -87,5 +87,20 @@ public class PandaSpigotWorldConfig {
+     @Comment("Maximum number of dropped item entities in this world. Once exceeded, the oldest\n" +
+             "dropped items are removed. -1 disables this.")
+     public int maxDroppedItems = -1;
++
++    @Comment("When enabled, villages, sieges and iron-golem village logic never tick.")
++    public boolean disableVillages = true;
++
++    @Comment("When enabled, weather never changes: storms are cleared and stay cleared.\n" +
++            "Lightning can still be spawned by plugins (for example kill effects).")
++    public boolean disableWeather = true;
++
++    @Comment("When enabled, players cannot sleep in beds and sleeping cannot skip time.")
++    public boolean disableSleeping = true;
++
++    @Comment("When enabled, the hunger system is off: food level and saturation stay full,\n" +
++            "there is no starvation damage and no passive healing from being fed.\n" +
++            "Food items themselves still work exactly as before.")
++    public boolean disableHunger = true;
+     // Tolium end
+ }
+diff --git a/src/main/java/net/minecraft/server/EntityHuman.java b/src/main/java/net/minecraft/server/EntityHuman.java
+index 524ff60ada7392ec1fd803661f957c19c50b2c2e..709e201be006661513d041dcbdd92e91a6395163 100644
+--- a/src/main/java/net/minecraft/server/EntityHuman.java
++++ b/src/main/java/net/minecraft/server/EntityHuman.java
+@@ -221,7 +221,15 @@ public abstract class EntityHuman extends EntityLiving {
+         }
+ 
+         if (!this.world.isClientSide) {
+-            this.foodData.a(this);
++            // Tolium start - hunger can be disabled entirely (food items still work)
++            if (this.world.pandaSpigotConfig.disableHunger) {
++                this.foodData.a(20);
++                this.foodData.saturationLevel = 20.0F;
++                this.foodData.exhaustionLevel = 0.0F;
++            } else {
++                this.foodData.a(this);
++            }
++            // Tolium end
+             this.b(StatisticList.g);
+             if (this.isAlive()) {
+                 this.b(StatisticList.h);
+@@ -1131,6 +1139,11 @@ public abstract class EntityHuman extends EntityLiving {
+     }
+ 
+     public EntityHuman.EnumBedResult a(BlockPosition blockposition) {
++        // Tolium start - sleeping can be disabled entirely
++        if (this.world.pandaSpigotConfig.disableSleeping) {
++            return EntityHuman.EnumBedResult.OTHER_PROBLEM;
++        }
++        // Tolium end
+         if (!this.world.isClientSide) {
+             if (this.isSleeping() || !this.isAlive()) {
+                 return EntityHuman.EnumBedResult.OTHER_PROBLEM;
+diff --git a/src/main/java/net/minecraft/server/World.java b/src/main/java/net/minecraft/server/World.java
+index d2b5d6efd39d553d83fc41cf6d9862e2fda54790..1a2d11fb12163274026dd3354914964b4e490513 100644
+--- a/src/main/java/net/minecraft/server/World.java
++++ b/src/main/java/net/minecraft/server/World.java
+@@ -2332,6 +2332,15 @@ public abstract class World implements IBlockAccess {
+     }
+ 
+     protected void p() {
++        // Tolium start - weather can be disabled entirely (lightning from plugins still works)
++        if (this.pandaSpigotConfig.disableWeather) {
++            if (this.worldData.hasStorm() || this.worldData.isThundering()) {
++                this.worldData.setStorm(false);
++                this.worldData.setThundering(false);
++            }
++            return;
++        }
++        // Tolium end
+         if (!this.worldProvider.o()) {
+             if (!this.isClientSide) {
+                 int i = this.worldData.A();
+diff --git a/src/main/java/net/minecraft/server/WorldServer.java b/src/main/java/net/minecraft/server/WorldServer.java
+index fa64dcafc3ccb2d4c2dcfc00a5aea2c3e6cd8719..d860638c8213ab645a01d4668be396ce8b763fc3 100644
+--- a/src/main/java/net/minecraft/server/WorldServer.java
++++ b/src/main/java/net/minecraft/server/WorldServer.java
+@@ -213,7 +213,7 @@ public class WorldServer extends World /*implements IAsyncTaskHandler*/ { // Pan
+ 
+         this.worldProvider.m().b();
+         boolean timeNeedsSync = false; // PandaSpigot - Wakeup Time Sync
+-        if (this.everyoneDeeplySleeping()) {
++        if (!this.pandaSpigotConfig.disableSleeping && this.everyoneDeeplySleeping()) { // Tolium - sleeping (and its time skip) can be disabled entirely
+             if (this.getGameRules().getBoolean("doDaylightCycle")) {
+                 long i = this.worldData.getDayTime() + 24000L;
+ 
+@@ -266,8 +266,12 @@ public class WorldServer extends World /*implements IAsyncTaskHandler*/ { // Pan
+         timings.doChunkMap.stopTiming(); // Spigot
+         this.methodProfiler.c("village");
+         timings.doVillages.startTiming(); // Spigot
+-        this.villages.tick();
+-        this.siegeManager.a();
++        // Tolium start - village logic can be disabled entirely
++        if (!this.pandaSpigotConfig.disableVillages) {
++            this.villages.tick();
++            this.siegeManager.a();
++        }
++        // Tolium end
+         timings.doVillages.stopTiming(); // Spigot
+         this.methodProfiler.c("portalForcer");
+         timings.doPortalForcer.startTiming(); // Spigot

@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: narwhql <25702806+narwhql@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 18:32:33 +0100
+Subject: [PATCH] Tolium: disable Nether and End worlds
+
+
+diff --git a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotConfig.java b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotConfig.java
+index c63cd15c13b503d91ef0245ffe0de7f85dd6f540..3a2e446d9e02f7e647169a23d6bc3088b6565690 100644
+--- a/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotConfig.java
++++ b/src/main/java/com/hpfxd/pandaspigot/config/PandaSpigotConfig.java
+@@ -130,4 +130,12 @@ public class PandaSpigotConfig {
+ 
+     @Comment("Protect spawn from explosions")
+     public boolean betterSpawnProtection = true;
++
++    // Tolium start - dimension worlds can be turned off entirely
++    @Comment("When enabled, the Nether world is never created. Portals lead nowhere.")
++    public boolean disableNether = true;
++
++    @Comment("When enabled, the End world is never created.")
++    public boolean disableEnd = true;
++    // Tolium end
+ }
+diff --git a/src/main/java/net/minecraft/server/MinecraftServer.java b/src/main/java/net/minecraft/server/MinecraftServer.java
+index 97a222a9df56ec5db6bf10fc1e8a8af49df76d4a..3b72ef0a50b6000b57202d5a5a4b4888c0867100 100644
+--- a/src/main/java/net/minecraft/server/MinecraftServer.java
++++ b/src/main/java/net/minecraft/server/MinecraftServer.java
+@@ -245,19 +245,23 @@ public abstract class MinecraftServer extends IAsyncTaskHandlerReentrant<TickTas
+             byte dimension = 0;
+ 
+             if (j == 1) {
+-                if (getAllowNether()) {
++                // Tolium start - the Nether world can be disabled entirely
++                if (getAllowNether() && !(com.hpfxd.pandaspigot.config.PandaSpigotConfig.get() != null && com.hpfxd.pandaspigot.config.PandaSpigotConfig.get().disableNether)) {
+                     dimension = -1;
+                 } else {
+                     continue;
+                 }
++                // Tolium end
+             }
+ 
+             if (j == 2) {
+-                if (server.getAllowEnd()) {
++                // Tolium start - the End world can be disabled entirely
++                if (server.getAllowEnd() && !(com.hpfxd.pandaspigot.config.PandaSpigotConfig.get() != null && com.hpfxd.pandaspigot.config.PandaSpigotConfig.get().disableEnd)) {
+                     dimension = 1;
+                 } else {
+                     continue;
+                 }
++                // Tolium end
+             }
+ 
+             String worldType = org.bukkit.World.Environment.getEnvironment(dimension).toString().toLowerCase();

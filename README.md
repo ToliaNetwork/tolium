@@ -15,6 +15,8 @@ Five patches (`0140`–`0144` in `patches/server/`), all following the project's
 | `0142-Tolium-pin-chunks-...` | **Chunk pinning + preload.** `pinChunks` makes a world never unload a chunk; `preloadChunks` loads every chunk that already exists on disk during startup, before any player connects. Together they remove all chunk loading during gameplay. |
 | `0143-Tolium-entity-activation-...` | **Entity activation range + dropped-item cap.** Non-player entities with no player within `entityActivationRange` blocks don't tick (players and primed TNT always do). Dropped items are tracked and the oldest are removed past `maxDroppedItems`. |
 | `0144-Tolium-cache-chunk-maps-...` | **Chunk packet caching on by default** (`cache-chunk-maps`), plus a guard that disables caching while anti-xray is on (obfuscation rewrites the cached bytes per packet). A prepared chunk is built once and reused for every player entering it. |
+| `0145-Tolium-disable-villages-...` | **Villages, weather, sleeping and hunger can be disabled** (`disableVillages`, `disableWeather`, `disableSleeping`, `disableHunger`; all on by default in Tolium). Weather stays clear (plugin lightning still works), beds refuse entry and can't skip time, the hunger bar stays full with no starvation (food items still work; no passive healing). |
+| `0146-Tolium-disable-Nether-...` | **Nether and End worlds are never created** (`disableNether`, `disableEnd`; on by default). Portals lead nowhere. |
 
 ### New settings (`pandaspigot.yml`, per-world)
 
@@ -26,6 +28,10 @@ worlds:
     preloadChunks: true           # load all chunks on disk at startup
     entityActivationRange: 64     # blocks; -1 disables
     maxDroppedItems: 512          # oldest removed past this; -1 disables
+    disableVillages: true         # villages/sieges never tick
+    disableWeather: true          # weather stays clear
+    disableSleeping: true         # beds refuse entry; no time skip
+    disableHunger: true           # full bar, no starvation (see patch notes)
 ```
 
 Existing PandaSpigot options worth knowing about: `disableEntityAi`, `disableChunkSaving`, `smoothTeleportation`, `optimizeLiquidExplosions`, and the entity tracking ranges (`playerTrackingRange`, `monsterTrackingRange`, `monsterActivationRange`, `animalTrackingRange`, `miscTrackingRange`, `otherTrackingRange`).
@@ -54,7 +60,7 @@ BungeeCord only reads `servers:` at startup, so **restart the proxy** after addi
 
 ## Building
 
-Requires **JDK 17+**, Git, `patch`, `curl` and a Bash-compatible shell. The output jar runs on **Java 8+** (run it on Java 21 in production for the GC win — the fork supports it via the Netty 4.1 backport).
+Requires **JDK 17+**, Git, `patch`, `curl` and a Bash-compatible shell. Run the built jar on **Java 21 or newer, not Java 8** — verified booting on JDK 25 (the bytecode itself remains Java 8-compatible, but Tolium targets modern runtimes for the GC and Netty wins).
 
 ```bash
 ./panda setup   # first time: remaps + decompiles vanilla 1.8.8 and applies all patches

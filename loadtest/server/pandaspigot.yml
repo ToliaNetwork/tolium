@@ -99,3 +99,11 @@ worlds:
     # Maximum number of dropped item entities in this world. Once exceeded, the oldest
     # dropped items are removed. -1 disables this.
     maxDroppedItems: 512
+    # Villages, sieges and iron-golem village logic never tick.
+    disableVillages: true
+    # Weather never changes (plugin-spawned lightning still works).
+    disableWeather: true
+    # Players cannot sleep in beds; sleeping cannot skip time.
+    disableSleeping: true
+    # Hunger system off: full bar, no starvation, no passive healing. Food items still work.
+    disableHunger: true
