@@ -107,3 +107,17 @@ worlds:
     disableSleeping: true
     # Hunger system off: full bar, no starvation, no passive healing. Food items still work.
     disableHunger: true
+    # Entity tracking split across worker threads (1 = vanilla single-threaded).
+    entityTrackerThreads: 4
+    # When enabled, chunks that do not exist on disk yet are never generated;
+    # players get empty (void) chunks instead. Requires pre-built worlds.
+    disableWorldGeneration: true
+    # When enabled, no mobs spawn naturally and mob spawner blocks never produce mobs.
+    disableMobSpawning: true
+    # When enabled, redstone logic never runs: wires, torches, diodes, comparators,
+    # pistons, dispensers, droppers and hoppers stay frozen in their loaded state.
+    disableRedstone: true
+# When enabled, the Nether world is never created. Portals lead nowhere.
+disableNether: true
+# When enabled, the End world is never created.
+disableEnd: true
