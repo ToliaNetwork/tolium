@@ -18,6 +18,8 @@ Five patches (`0140`–`0144` in `patches/server/`), all following the project's
 | `0145-Tolium-disable-villages-...` | **Villages, weather, sleeping and hunger can be disabled** (`disableVillages`, `disableWeather`, `disableSleeping`, `disableHunger`; all on by default in Tolium). Weather stays clear (plugin lightning still works), beds refuse entry and can't skip time, the hunger bar stays full with no starvation (food items still work; no passive healing). |
 | `0146-Tolium-disable-Nether-...` | **Nether and End worlds are never created** (`disableNether`, `disableEnd`; on by default). Portals lead nowhere. |
 | `0147-Tolium-disable-world-...` | **No world generation, no natural spawning, no redstone** (`disableWorldGeneration`, `disableMobSpawning`, `disableRedstone`; on by default). Ungenerated chunks come back empty; the natural spawner and mob-spawner blocks produce nothing; wires/torches/diodes/comparators/pistons/dispensers/hoppers stay frozen in their loaded state. Also rebrands the server name shown in the log banner and `/version` to **Tolium**, and `./panda jar` now also writes `tolium.jar`. |
+| `0148-Tolium-parallel-entity-...` | **Parallel entity tracker** (`entityTrackerThreads`; default `1` = vanilla single-threaded). Adapted from NachoSpigot's public `async-entity-tracker` implementation: entries split by stride across worker threads (scan, then send; main thread takes a slice and joins by latch). This is the scaling feature for hundreds of players in one place. Verified live: 400 bots held with the tracker enabled and zero tick-overload warnings. |
+| `0149-Tolium-allow-worker-...` | Allows the parallel tracker to call `EntityTrackerEntry.updatePlayer` from worker threads (comments out Spigot's `AsyncCatcher` guard for that one call, same as NachoSpigot). Entries are stride-partitioned so each is touched by one thread at a time. |
 
 ### New settings (`pandaspigot.yml`, per-world)
 
@@ -33,6 +35,10 @@ worlds:
     disableWeather: true          # weather stays clear
     disableSleeping: true         # beds refuse entry; no time skip
     disableHunger: true           # full bar, no starvation (see patch notes)
+    disableWorldGeneration: true  # ungenerated chunks are void (needs pre-built worlds)
+    disableMobSpawning: true      # no natural spawns; spawner blocks produce nothing
+    disableRedstone: true         # redstone logic frozen in its loaded state
+    entityTrackerThreads: 4       # 1 = vanilla single-threaded tracking
 ```
 
 Existing PandaSpigot options worth knowing about: `disableEntityAi`, `disableChunkSaving`, `smoothTeleportation`, `optimizeLiquidExplosions`, and the entity tracking ranges (`playerTrackingRange`, `monsterTrackingRange`, `monsterActivationRange`, `animalTrackingRange`, `miscTrackingRange`, `otherTrackingRange`).
