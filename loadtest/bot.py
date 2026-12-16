@@ -70,6 +70,8 @@ class Connection:
         self.threshold = -1  # -1 = compression not negotiated yet
         self.in_play = False
         self.play_since = 0.0
+        self.sent_log = []  # Tolium debug: recent (time, packet_id, threshold) we sent
+        self.debug_threshold_at = None
         self.entity_id = -1
         self.spawn = None  # (x, y, z) from the first position packet
         self.alive = True
@@ -90,6 +92,10 @@ class Connection:
         return encode_varint(len(body)) + body
 
     async def send(self, packet_id: int, payload: bytes = b""):
+        # Tolium debug: remember what we sent, to diagnose server-side decode failures.
+        self.sent_log.append((round(time.monotonic(), 3), packet_id, self.threshold))
+        if len(self.sent_log) > 30:
+            self.sent_log.pop(0)
         self.writer.write(self.frame(packet_id, payload))
         await self.writer.drain()
 
@@ -146,6 +152,7 @@ class Connection:
         if not self.in_play:
             if packet_id == 0x03:  # Set Compression
                 self.threshold, _ = decode_varint(payload, 0)
+                self.debug_threshold_at = round(time.monotonic(), 3)
                 return
             if packet_id == 0x02:  # Login Success -> play state
                 self.in_play = True
@@ -182,6 +189,10 @@ class Connection:
             self.alive = False
             self.stats["left"] += 1
             self.stats["reasons"][reason] = self.stats["reasons"].get(reason, 0) + 1
+            # Tolium debug: what had we just sent when the server dropped us?
+            if "closed by server" in reason:
+                print(f"[debug] {self.name} dropped; threshold_at={self.debug_threshold_at} "
+                      f"threshold_now={self.threshold} last_sends={self.sent_log[-8:]}", flush=True)
 
     async def run(self, duration: float):
         try:
@@ -217,7 +228,10 @@ class Connection:
                         swing_at = now
                         await self.send(0x0A, encode_varint(self.entity_id))
                 else:
-                    await self.send(0x03, b"\x01")  # Player (on ground) while waiting for spawn
+                    # Stay silent until the server sends our spawn position. Sending play
+                    # packets in the gap between Login Success and Join Game races the
+                    # server's decoder switch and gets us kicked ("Bad packet id 3").
+                    pass
                 await asyncio.sleep(0.05)
         except (ConnectionResetError, BrokenPipeError):
             self._leave("connection reset while sending")

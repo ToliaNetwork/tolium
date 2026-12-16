@@ -14,13 +14,12 @@ config-version: 8
 settings:
   debug: false
   save-user-cache-on-stop-only: false
-  moved-too-quickly-threshold: 100.0
-  user-cache-size: 1000
-  int-cache-limit: 1024
-  player-shuffle: 0
-  filter-creative-items: true
   moved-wrongly-threshold: 0.0625
-  netty-threads: 4
+  filter-creative-items: true
+  int-cache-limit: 1024
+  user-cache-size: 1000
+  moved-too-quickly-threshold: 100.0
+  player-shuffle: 0
   sample-count: 12
   attribute:
     maxHealth:
@@ -29,11 +28,12 @@ settings:
       max: 2048.0
     attackDamage:
       max: 2048.0
+  netty-threads: 4
+  late-bind: false
   bungeecord: true
   timeout-time: 60
   restart-on-crash: true
   restart-script: ./start.sh
-  late-bind: false
 timings:
   enabled: false
   verbose: true
@@ -45,15 +45,15 @@ timings:
   history-length: 3600
 commands:
   tab-complete: -1
-  log: true
   spam-exclusions:
   - /skill
+  silent-commandblock-console: false
+  log: true
   replace-commands:
   - setblock
   - summon
   - testforblock
   - tellraw
-  silent-commandblock-console: false
 messages:
   whitelist: You are not whitelisted on this server!
   unknown-command: Unknown command. Type "/help" for help.
@@ -67,18 +67,6 @@ stats:
 world-settings:
   default:
     verbose: true
-    merge-radius:
-      item: 2.5
-      exp: 3.0
-    item-despawn-rate: 6000
-    hanging-tick-frequency: 100
-    arrow-despawn-rate: 1200
-    wither-spawn-sound-radius: 0
-    view-distance: 6
-    enable-zombie-pigmen-portal-spawns: false
-    chunks-per-tick: 40
-    clear-tick-list: false
-    zombie-aggressive-towards-villager: true
     ticks-per:
       hopper-transfer: 8
       hopper-check: 8
@@ -108,8 +96,28 @@ world-settings:
       replace-blocks:
       - 1
       - 5
-    mob-spawn-range: 0
-    nerf-spawner-mobs: true
+    enable-zombie-pigmen-portal-spawns: false
+    arrow-despawn-rate: 1200
+    merge-radius:
+      item: 2.5
+      exp: 3.0
+    item-despawn-rate: 6000
+    zombie-aggressive-towards-villager: true
+    wither-spawn-sound-radius: 0
+    view-distance: 6
+    chunks-per-tick: 40
+    clear-tick-list: false
+    hanging-tick-frequency: 100
+    entity-activation-range:
+      animals: 32
+      monsters: 32
+      misc: 16
+    entity-tracking-range:
+      players: 48
+      animals: 48
+      monsters: 48
+      misc: 32
+      other: 64
     growth:
       cactus-modifier: 0
       cane-modifier: 0
@@ -119,20 +127,12 @@ world-settings:
       sapling-modifier: 0
       wheat-modifier: 0
       netherwart-modifier: 0
-    entity-activation-range:
-      animals: 32
-      monsters: 32
-      misc: 16
     random-light-updates: false
-    max-entity-collisions: 8
+    nerf-spawner-mobs: true
+    mob-spawn-range: 0
     save-structure-info: false
-    entity-tracking-range:
-      players: 48
-      animals: 48
-      monsters: 48
-      misc: 32
-      other: 64
     dragon-death-sound-radius: 0
+    max-entity-collisions: 8
     seed-village: 10387312
     seed-feature: 14357617
     max-bulk-chunks: 10
